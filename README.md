@@ -1,10 +1,8 @@
-# Desenhar no mapa
-
-WebGIS para desenhar sobre o mapa, salvar no próprio aparelho (também sem internet) e converter coordenadas entre lat/long e UTM. Usa o mesmo visual do WebGIS do Projeto 1.
+WebGIS que permite criar feições sobre o mapa e salvar no próprio aparelho (também sem internet) e converter coordenadas entre lat/long e UTM.
 
 ## O que tem
 
-- **Desenho**: ponto, linha, área (polígono), retângulo e círculo, com opção de mão livre e imã nos vértices
+- **Desenho (criar feição)**: ponto, linha, área (polígono), retângulo e círculo, com opção de mão livre e imã nos vértices
 - **Edição**: clique numa feição para dar nome, descrição e cor, arrastar para mover e puxar os vértices; desfazer e refazer (Ctrl+Z / Ctrl+Y)
 - **Medidas** automáticas: comprimento, área (m² e ha), perímetro, raio e coordenadas UTM
 - **Ponto pelo GPS** do celular, com a precisão anotada na descrição
