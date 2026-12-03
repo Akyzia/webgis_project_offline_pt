@@ -27,6 +27,3 @@ Ao voltar, baixe o desenho em Shapefile ou GeoJSON pela aba **Salvar**. Os desen
 - O CSV usa ponto e vírgula entre colunas e vírgula nos decimais (padrão do Excel em português). No QGIS, em *Texto delimitado*, marque **Separador decimal é vírgula**.
 - Comprimentos e áreas mostrados no app são medidos sobre o terreno (cálculo esférico). Podem diferir alguns décimos de por cento da área calculada no QGIS sobre a projeção UTM.
 
-## Ao alterar o app
-
-Depois de mudar qualquer arquivo, aumente `VERSAO` no início do `sw.js` (por exemplo, `v2`). Assim os aparelhos que já usam o app baixam a versão nova.
