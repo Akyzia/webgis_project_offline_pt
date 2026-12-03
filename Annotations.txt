@@ -1,5 +1,0 @@
-Na aba Mapa, enquadre a área de campo e toque em Guardar a área visível do mapa. 
-Sem isso, você desenha normalmente, mas sobre um fundo vazio.
-
-No menu do navegador, use Adicionar à tela inicial. 
-O app passa a abrir como um aplicativo e o celular.

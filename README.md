@@ -14,26 +14,6 @@ WebGIS para desenhar sobre o mapa, salvar no próprio aparelho (também sem inte
 - **Conversor de coordenadas**: lat/long → UTM e UTM → lat/long, em graus decimais ou graus/minutos/segundos, com fuso automático ou escolhido, e conversão de listas
 - **Sem internet**: o app abre e salva normalmente; o mapa de fundo da área que você guardar antes também aparece
 
-## Arquivos
-
-| Arquivo | Função |
-|---|---|
-| `index.html` | estrutura da página |
-| `style.css` | tema (o mesmo do WebGIS do Projeto 1, com os acréscimos no final) |
-| `app.js` | mapa, desenho, salvamento, exportação, conversor; configuração no início |
-| `utm.js` | conversão lat/long ↔ UTM (SIRGAS 2000 / GRS 80, séries de Krüger) |
-| `shapefile.js` | gera o shapefile e o .zip sem bibliotecas externas |
-| `sw.js` | guarda o app e o mapa de fundo para uso offline |
-| `manifest.webmanifest`, `icons/` | permitem instalar como aplicativo no celular |
-| `vendor/` | OpenLayers 9.2.4 local (o app não depende de CDN para abrir) |
-
-## Como publicar
-
-Envie a pasta inteira para o GitHub Pages ou o Netlify, como no WebGIS do Projeto 1. O uso offline completo (abrir sem internet e mapa de fundo guardado) **só funciona pelo endereço https**.
-
-Com duplo clique no `index.html` o app também abre e salva os desenhos, mas não guarda o mapa de fundo nem usa o GPS (o navegador só libera esses recursos em https).
-
-## Usar em campo sem internet
 
 1. Com internet, abra o endereço do app no celular.
 2. Na aba **Mapa**, enquadre a área de trabalho e toque em **Guardar a área visível do mapa**.
