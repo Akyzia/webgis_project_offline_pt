@@ -1111,10 +1111,7 @@ $('ex-btn').addEventListener('click', () => {
   const base = safeName(doc.name);
   const format = $('ex-format').value;
   try {
-    if (format === 'geojson') {
-      const text = geojson.writeFeatures(feats, { featureProjection: 'EPSG:3857', decimals: 8 });
-      saveBlob(new Blob([text], { type: 'application/geo+json' }), `${base}.geojson`);
-    } else if (format === 'kml') {
+    if (format === 'kml') {
       const clones = feats.map((f) => {
         const k = new ol.Feature(f.getGeometry().clone());
         k.set('name', f.get('nome') || '');
@@ -1165,28 +1162,87 @@ $('ex-btn').addEventListener('click', () => {
   }
 });
 
-// Abrir GeoJSON ou KML e juntar ao desenho atual
+// Quando o arquivo não diz em que sistema está, pergunta (sugere o fuso do centro do mapa)
+function askCrs(name, why) {
+  const [lon, lat] = lonLat(map.getView().getCenter());
+  const guess = `${UTM.zoneOf(lat, lon)}${lat < 0 ? 'S' : 'N'}`;
+  const help = `"${name}": ${why}.\n\nInforme o sistema de coordenadas do arquivo:\n• fuso UTM em SIRGAS 2000, ex.: 22S\n• ou código EPSG, ex.: 31982 (SIRGAS 2000 UTM 22S), 29192 (SAD69 UTM 22S), 5880 (Policônica)`;
+  let msg = help;
+  for (;;) {
+    const t = window.prompt(msg, guess);
+    if (t == null) return null;
+    try { return CRS.fromUserText(t); } catch (err) { msg = `${err.message}.\n\n${help}`; }
+  }
+}
+
+// KML (sempre em lat/long WGS 84) -> feições do mapa, com nome e descrição.
+// Um MultiGeometry com tipos misturados vira uma feição para cada parte.
+function kmlFeatures(text) {
+  const feats = new ol.format.KML({ extractStyles: false }).readFeatures(text, { featureProjection: 'EPSG:3857' });
+  return feats.flatMap((f) => {
+    f.set('nome', f.get('name') || f.get('nome') || '');
+    f.set('descricao', f.get('description') || f.get('descricao') || '');
+    f.unset('name'); f.unset('description'); f.unset('styleUrl');
+    const g = f.getGeometry();
+    if (!g || g.getType() !== 'GeometryCollection') return [f];
+    return g.getGeometries().map((part) => {
+      const c = f.clone();
+      c.setGeometry(part);
+      return c;
+    });
+  });
+}
+
+// Shapefile (já lido em lon/lat) -> feições do mapa. Os atributos da tabela vão junto.
+function shapefileFeatures(result, problems, converted) {
+  problems.push(...result.warnings);
+  return result.layers.flatMap((layer) => {
+    if (layer.from) converted.add(layer.from);
+    layer.features.forEach((f) => {
+      const p = f.properties;
+      if ('geometry' in p) { p.geometry_ = p.geometry; delete p.geometry; }
+      const pick = (...keys) => keys.map((k) => p[k]).find((x) => x != null && x !== '');
+      if (p.nome == null) p.nome = String(pick('NOME', 'Nome', 'name', 'NAME', 'Name') ?? '');
+      if (p.descricao == null) p.descricao = String(pick('DESCRICAO', 'Descricao', 'descr', 'DESCR', 'description') ?? '');
+      if (p.cor != null && !/^#[0-9a-f]{6}$/i.test(p.cor)) delete p.cor;
+      if (!p.tipo || !['Ponto', 'Linha', 'Área', 'Retângulo', 'Círculo'].includes(p.tipo)) delete p.tipo;
+    });
+    return geojson.readFeatures({ type: 'FeatureCollection', features: layer.features }, { featureProjection: 'EPSG:3857' });
+  });
+}
+
+// Abrir shapefile, KML ou KMZ e juntar ao desenho atual
 $('im-file').addEventListener('change', async (e) => {
   let added = 0;
   const problems = [];
-  for (const file of e.target.files) {
+  const converted = new Set();
+  const all = [...e.target.files];
+  // Arquivos soltos de shapefile (.shp, .dbf, .prj...) são lidos juntos, pelo nome
+  const shpParts = all.filter((f) => /\.(shp|shx|dbf|prj|cpg|qmd|sbn|sbx|xml)$/i.test(f.name));
+  const jobs = all.filter((f) => !shpParts.includes(f)).map((f) => ({ name: f.name, file: f }));
+  if (shpParts.length) jobs.push({ name: 'shapefile', parts: shpParts });
+  for (const job of jobs) {
+    const file = job.file;
     try {
-      const text = await file.text();
       let feats;
-      if (/\.kml$/i.test(file.name)) {
-        feats = new ol.format.KML({ extractStyles: false }).readFeatures(text, { featureProjection: 'EPSG:3857' });
-        feats.forEach((f) => {
-          f.set('nome', f.get('name') || f.get('nome') || '');
-          f.set('descricao', f.get('description') || f.get('descricao') || '');
-          f.unset('name'); f.unset('description'); f.unset('styleUrl');
-        });
+      if (job.parts) {
+        const files = await Promise.all(job.parts.map(async (f) => ({ name: f.name, data: new Uint8Array(await f.arrayBuffer()) })));
+        feats = shapefileFeatures(Shapefile.read(files, askCrs), problems, converted);
+      } else if (/\.(zip|kmz)$/i.test(file.name)) {
+        // .kmz é um .zip com o .kml dentro; um .zip pode trazer shapefile ou KML
+        const files = await Shapefile.unzip(new Uint8Array(await file.arrayBuffer()), /\.(shp|dbf|prj|cpg|kml)$/i);
+        const kmls = files.filter((f) => /\.kml$/i.test(f.name));
+        if (files.some((f) => /\.shp$/i.test(f.name))) {
+          feats = shapefileFeatures(Shapefile.read(files, askCrs), problems, converted);
+        } else if (kmls.length) {
+          feats = kmls.flatMap((k) => kmlFeatures(new TextDecoder().decode(k.data)));
+        } else {
+          throw new Error('não há shapefile nem KML dentro do arquivo');
+        }
+      } else if (/\.kml$/i.test(file.name)) {
+        feats = kmlFeatures(await file.text());
       } else {
-        const obj = JSON.parse(text);
-        const crsName = obj.crs && obj.crs.properties && String(obj.crs.properties.name || '');
-        if (crsName && !/4326|4674|CRS84/i.test(crsName)) throw new Error('o GeoJSON precisa estar em lat/long (WGS 84 ou SIRGAS 2000 geográficas)');
-        feats = geojson.readFeatures(obj, { featureProjection: 'EPSG:3857' });
-        const ext = feats.length ? ol.proj.transformExtent(new ol.source.Vector({ features: feats }).getExtent(), 'EPSG:3857', 'EPSG:4326') : null;
-        if (ext && (Math.abs(ext[1]) > 90 || Math.abs(ext[3]) > 90)) throw new Error('as coordenadas parecem estar em metros (UTM); exporte do QGIS em EPSG:4326');
+        throw new Error('formato não suportado; use Shapefile (.zip ou .shp/.dbf/.prj), KML ou KMZ');
       }
       feats = feats.filter((f) => f.getGeometry() && f.getGeometry().getType() !== 'GeometryCollection');
       feats.forEach((f) => {
@@ -1203,7 +1259,7 @@ $('im-file').addEventListener('change', async (e) => {
       added += feats.length;
     } catch (err) {
       loading = false;
-      problems.push(`${file.name}: ${err.message}`);
+      problems.push(`${job.name}: ${err.message}`);
     }
   }
   e.target.value = '';
@@ -1212,9 +1268,10 @@ $('im-file').addEventListener('change', async (e) => {
     renderFeatures();
     fitExtent(source.getExtent());
   }
+  const conv = added && converted.size ? ` Convertidas de ${[...converted].join(', ')} para lat/long SIRGAS 2000.` : '';
   showBanner(problems.length
-    ? `Não foi possível abrir ${problems.join(' | ')}`
-    : `${added} feição(ões) adicionadas ao desenho.`, problems.length ? 14000 : 4000);
+    ? `${added ? `${added} feição(ões) adicionadas.${conv} ` : ''}Atenção: ${problems.join(' | ')}`
+    : `${added} feição(ões) adicionadas ao desenho.${conv}`, problems.length || conv ? 10000 : 4000);
 });
 
 // =====================================================================

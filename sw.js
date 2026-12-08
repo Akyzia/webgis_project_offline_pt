@@ -1,12 +1,12 @@
 // Service worker: guarda o aplicativo e o mapa de fundo para funcionar sem internet.
 // Ao alterar algum arquivo do app, aumente a VERSAO para os aparelhos baixarem a nova versão.
-const VERSAO = 'v1';
+const VERSAO = 'v5';
 const APP = `desenhar-app-${VERSAO}`;
 const TILES = 'desenhar-tiles';
 const FONTES = 'desenhar-fontes';
 const ARQUIVOS = [
-  './', 'index.html', 'style.css', 'app.js', 'utm.js', 'shapefile.js',
-  'vendor/ol.js', 'vendor/ol.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
+  './', 'index.html', 'style.css', 'app.js', 'utm.js', 'crs.js', 'shapefile.js',
+  'vendor/ol.js', 'vendor/proj4.js', 'vendor/ol.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
 
 self.addEventListener('install', (e) => {

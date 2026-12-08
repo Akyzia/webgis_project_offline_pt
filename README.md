@@ -7,8 +7,8 @@ WebGIS que permite criar feições sobre o mapa e salvar no próprio aparelho (t
 - **Medidas** automáticas: comprimento, área (m² e ha), perímetro, raio e coordenadas UTM
 - **Ponto pelo GPS** do celular, com a precisão anotada na descrição
 - **Salvar**: tudo é gravado automaticamente no navegador do aparelho, em vários desenhos com nome
-- **Baixar** em Shapefile (.zip), GeoJSON, KML ou CSV com os vértices em UTM
-- **Abrir** GeoJSON ou KML e juntar ao desenho
+- **Baixar** em Shapefile (.zip), KML ou CSV com os vértices em UTM
+- **Abrir** Shapefile (.zip ou .shp/.dbf/.prj soltos), KML ou KMZ (Google Earth) e juntar ao desenho. O sistema de coordenadas do arquivo é convertido automaticamente para lat/long (UTM, SAD69, Córrego Alegre, Aratu, Policônica, Albers, Lambert, Web Mercator...). Se o arquivo não disser o sistema (sem `.prj`, coordenadas em metros), o app pergunta o fuso ou o código EPSG
 - **Conversor de coordenadas**: lat/long → UTM e UTM → lat/long, em graus decimais ou graus/minutos/segundos, com fuso automático ou escolhido, e conversão de listas
 - **Sem internet**: o app abre e salva normalmente; o mapa de fundo da área que você guardar antes também aparece
 
@@ -18,7 +18,7 @@ WebGIS que permite criar feições sobre o mapa e salvar no próprio aparelho (t
 3. Opcional: no menu do navegador, use **Adicionar à tela inicial** para abrir como aplicativo.
 4. Em campo, abra o app normalmente: os desenhos e o mapa guardado aparecem mesmo sem sinal.
 
-Ao voltar, baixe o desenho em Shapefile ou GeoJSON pela aba **Salvar**. Os desenhos ficam no navegador daquele aparelho: limpar os dados do site apaga tudo, então baixe uma cópia dos trabalhos importantes.
+Ao voltar, baixe o desenho em Shapefile ou KML pela aba **Salvar**. Os desenhos ficam no navegador daquele aparelho: limpar os dados do site apaga tudo, então baixe uma cópia dos trabalhos importantes.
 
 ## Sobre as coordenadas
 
