@@ -562,3 +562,27 @@ textarea {
 @media (max-width: 760px) {
   .draw-bar span { flex-basis: 100%; text-align: center; }
 }
+
+/* ---------- Aba Upload ---------- */
+.tabs.five { grid-template-columns: repeat(5, 1fr); gap: 2px; }
+.tabs.five [role=tab] { font-size: 0.74rem; padding: 8px 2px; }
+.drop-zone {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 26px 14px; border: 2px dashed var(--line-strong); border-radius: 14px;
+  background: var(--card); text-align: center; cursor: pointer; transition: border-color .15s, background .15s;
+}
+.drop-zone svg { width: 34px; height: 34px; color: var(--accent); margin-bottom: 4px; }
+.drop-zone strong { font-size: 0.95rem; color: var(--ink); }
+.drop-zone span { font-size: 0.78rem; color: var(--muted); }
+.drop-zone input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
+.drop-zone:hover, .drop-zone.over { border-color: var(--accent); background: var(--accent-soft); }
+.drop-zone:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.formats { margin: 12px 0 6px; padding-left: 18px; font-size: 0.8rem; color: var(--muted); line-height: 1.5; }
+.formats b { color: var(--ink); }
+.up-log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.up-log li { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 10px; background: var(--card); border-left: 3px solid var(--accent); font-size: 0.8rem; }
+.up-log li.err { border-left-color: #FF9C8F; }
+.up-log .fname { color: var(--ink); font-weight: 700; word-break: break-all; }
+.up-log .fmeta { color: var(--muted); }
+.up-log li.err .fmeta { color: #FF9C8F; }
+.up-log .fwarn { color: var(--warn-ink); font-size: 0.75rem; }

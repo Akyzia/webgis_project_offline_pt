@@ -30,8 +30,9 @@
       </button>
     </header>
 
-    <nav class="tabs four" role="tablist" aria-label="Seções do painel">
+    <nav class="tabs five" role="tablist" aria-label="Seções do painel">
       <button role="tab" id="tab-btn-draw" aria-controls="tab-draw" aria-selected="true" type="button">Desenhar</button>
+      <button role="tab" id="tab-btn-upload" aria-controls="tab-upload" aria-selected="false" tabindex="-1" type="button">Upload</button>
       <button role="tab" id="tab-btn-saved" aria-controls="tab-saved" aria-selected="false" tabindex="-1" type="button">Salvar</button>
       <button role="tab" id="tab-btn-utm" aria-controls="tab-utm" aria-selected="false" tabindex="-1" type="button">UTM</button>
       <button role="tab" id="tab-btn-map" aria-controls="tab-map" aria-selected="false" tabindex="-1" type="button">Mapa</button>
@@ -57,8 +58,10 @@
         <div class="draw-options">
           <label class="inline"><input type="checkbox" id="opt-freehand"> Mão livre</label>
           <label class="inline"><input type="checkbox" id="opt-snap" checked> Imã nos vértices</label>
-          <label class="inline"><input type="checkbox" id="opt-labels" checked> Nomes no mapa</label>
         </div>
+        <label class="field">Rótulo no mapa
+          <select id="opt-label"></select>
+        </label>
         <div class="color-row" id="color-row" role="radiogroup" aria-label="Cor dos novos desenhos"></div>
         <p class="hint" id="draw-hint">Clique numa feição para editar: arraste para mover, puxe os vértices para mudar a forma.</p>
         <div class="tools two">
@@ -122,10 +125,26 @@
         </label>
         <button class="primary" id="ex-btn" type="button">Baixar desenho</button>
         <p class="hint">O shapefile sai com um arquivo para cada tipo (pontos, linhas, áreas), com nome, descrição, cor, comprimento e área.</p>
+      </section>
 
-        <h2>Abrir arquivo</h2>
-        <label class="btn-file secondary">Adicionar Shapefile, KML ou KMZ ao desenho<input type="file" id="im-file" accept=".zip,.shp,.dbf,.prj,.cpg,.shx,.kml,.kmz" multiple></label>
-        <p class="hint">Shapefile: escolha o .zip ou selecione juntos os arquivos .shp, .dbf e .prj. Qualquer sistema de coordenadas (UTM, SAD69, Córrego Alegre, Policônica...) é convertido automaticamente; os atributos da tabela vêm junto.</p>
+      <!-- ================= Upload ================= -->
+      <section id="tab-upload" role="tabpanel" aria-labelledby="tab-btn-upload" hidden>
+        <h2>Enviar arquivos para o mapa</h2>
+        <label class="drop-zone" id="up-drop">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0l-4.5 4.5M12 4l4.5 4.5M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <strong>Escolher arquivos</strong>
+          <span>ou arraste e solte aqui</span>
+          <input type="file" id="im-file" accept=".zip,.shp,.dbf,.prj,.cpg,.shx,.kml,.kmz" multiple>
+        </label>
+        <ul class="formats">
+          <li><b>Shapefile</b> — o .zip, ou os arquivos .shp, .dbf e .prj selecionados juntos</li>
+          <li><b>KMZ</b> e <b>KML</b> — do Google Earth</li>
+        </ul>
+        <p class="hint">As feições entram no desenho aberto. Qualquer sistema de coordenadas (UTM, SAD69, Córrego Alegre, Policônica...) é convertido automaticamente, e os atributos da tabela vêm junto: escolha qual mostrar em <b>Rótulo no mapa</b>, na aba Desenhar.</p>
+        <div id="up-log-wrap" hidden>
+          <h2>Enviados agora</h2>
+          <ul class="up-log" id="up-log"></ul>
+        </div>
       </section>
 
       <!-- ================= UTM ================= -->

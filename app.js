@@ -97,7 +97,7 @@ const baseLayers = {
 const source = new ol.source.Vector();
 const geojson = new ol.format.GeoJSON();
 let selected = null; // feição selecionada
-let showLabels = true;
+let labelField = 'nome'; // atributo mostrado como rótulo ('' = nenhum); guardado em cada desenho
 let newColor = CONFIG.colors[0];
 
 const TYPE_LABEL = { Point: 'Ponto', LineString: 'Linha', Polygon: 'Área', Box: 'Retângulo', Circle: 'Círculo' };
@@ -109,6 +109,40 @@ function kindOf(f) {
   return /Point/.test(gt) ? 'Ponto' : /Line/.test(gt) ? 'Linha' : 'Área';
 }
 
+// ---------- Rótulos ----------
+// Texto do rótulo da feição, conforme o atributo escolhido
+function labelText(f) {
+  if (!labelField) return '';
+  if (labelField === 'tipo') return kindOf(f);
+  if (labelField === '@medida') {
+    const g = f.getGeometry();
+    const t = g ? g.getType() : '';
+    return /Line/.test(t) ? fmtLen(ol.sphere.getLength(g)) : /Polygon/.test(t) ? fmtArea(ol.sphere.getArea(g)) : '';
+  }
+  const v = f.get(labelField);
+  if (v == null || v === '') return '';
+  if (typeof v === 'number') return v.toLocaleString('pt-BR', { maximumFractionDigits: 3 });
+  if (typeof v === 'boolean') return v ? 'Sim' : 'Não';
+  return String(v);
+}
+// Opções da lista: as fixas e mais os atributos que as feições do desenho têm (ex.: colunas de um shapefile)
+const LABEL_FIXED = [['', 'Nenhum'], ['nome', 'Nome'], ['descricao', 'Descrição'], ['tipo', 'Tipo'], ['@medida', 'Comprimento / área']];
+const LABEL_SKIP = new Set(['cor', 'criado', ...LABEL_FIXED.map(([k]) => k)]);
+function renderLabelOptions() {
+  const keys = new Set();
+  for (const f of source.getFeatures()) {
+    for (const k of f.getKeys()) if (!LABEL_SKIP.has(k) && k !== f.getGeometryName()) keys.add(k);
+  }
+  if (labelField && !LABEL_SKIP.has(labelField)) keys.add(labelField); // mantém a escolha mesmo se sumir do desenho
+  const opt = ([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`;
+  const extra = [...keys].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  const html = LABEL_FIXED.map(opt).join('')
+    + (extra.length ? `<optgroup label="Atributos da tabela">${extra.map((k) => opt([k, k])).join('')}</optgroup>` : '');
+  const sel = $('opt-label');
+  if (sel.dataset.html !== html) { sel.innerHTML = html; sel.dataset.html = html; }
+  sel.value = labelField;
+}
+
 function featureStyle(f) {
   const g = f.getGeometry();
   if (!g) return null;
@@ -116,9 +150,10 @@ function featureStyle(f) {
   const isSel = f === selected;
   const type = g.getType();
   const isPoint = /Point/.test(type);
-  const text = showLabels && f.get('nome')
+  const label = labelText(f);
+  const text = label
     ? new ol.style.Text({
-        text: String(f.get('nome')),
+        text: label,
         font: '700 12px Manrope, "Segoe UI", sans-serif',
         fill: new ol.style.Fill({ color: '#fff' }),
         stroke: new ol.style.Stroke({ color: 'rgba(12, 20, 26, 0.9)', width: 3.5 }),
@@ -355,6 +390,8 @@ function openDoc(id) {
   undoStack = [];
   redoStack = [];
   lastState = store.docs[id].data || EMPTY;
+  labelField = store.docs[id].label ?? 'nome';
+  drawLayer.changed();
   select(null);
   loadState(lastState);
   $('doc-name').value = store.docs[id].name;
@@ -438,6 +475,8 @@ window.addEventListener('storage', (e) => {
     return;
   }
   const data = store.docs[currentId].data;
+  const label = store.docs[currentId].label ?? 'nome';
+  if (label !== labelField) { labelField = label; drawLayer.changed(); renderLabelOptions(); }
   if (data !== lastState) { lastState = data; loadState(data); }
   $('doc-name').value = store.docs[currentId].name;
   renderDocs();
@@ -587,7 +626,11 @@ document.querySelectorAll('#tool-grid .tool').forEach((b) => b.addEventListener(
 }));
 $('opt-freehand').addEventListener('change', () => { if (tool !== 'select') setTool(tool); });
 $('opt-snap').addEventListener('change', (e) => snap && snap.setActive(e.target.checked));
-$('opt-labels').addEventListener('change', (e) => { showLabels = e.target.checked; drawLayer.changed(); });
+$('opt-label').addEventListener('change', (e) => {
+  labelField = e.target.value;
+  if (currentId) { store.docs[currentId].label = labelField; persist(); }
+  drawLayer.changed();
+});
 $('db-undo').addEventListener('click', () => draw && draw.removeLastPoint());
 $('db-finish').addEventListener('click', () => draw && draw.finishDrawing());
 $('db-cancel').addEventListener('click', () => setTool('select'));
@@ -713,6 +756,7 @@ function deleteSelected() {
 
 // Lista de feições
 function renderFeatures() {
+  renderLabelOptions();
   const feats = source.getFeatures().slice().reverse();
   $('feat-count').textContent = feats.length ? `(${feats.length})` : '';
   $('feat-list').innerHTML = feats.length
@@ -1212,28 +1256,41 @@ function shapefileFeatures(result, problems, converted) {
 }
 
 // Abrir shapefile, KML ou KMZ e juntar ao desenho atual
-$('im-file').addEventListener('change', async (e) => {
+const uploadLog = []; // arquivos enviados nesta sessão, para a lista da aba Upload
+function renderUploadLog() {
+  $('up-log-wrap').hidden = !uploadLog.length;
+  $('up-log').innerHTML = uploadLog.map((u) => `<li class="${u.error ? 'err' : 'ok'}">
+    <span class="fname">${esc(u.name)}</span>
+    <span class="fmeta">${u.error ? esc(u.error) : `${u.count} feição(ões)${u.from ? ` · convertido de ${esc(u.from)}` : ''}`}</span>
+    ${u.warnings.length ? `<span class="fwarn">${esc(u.warnings.join(' · '))}</span>` : ''}</li>`).join('');
+}
+
+async function importFiles(list) {
   let added = 0;
   const problems = [];
   const converted = new Set();
-  const all = [...e.target.files];
+  const all = [...list];
+  if (!all.length) return;
   // Arquivos soltos de shapefile (.shp, .dbf, .prj...) são lidos juntos, pelo nome
   const shpParts = all.filter((f) => /\.(shp|shx|dbf|prj|cpg|qmd|sbn|sbx|xml)$/i.test(f.name));
   const jobs = all.filter((f) => !shpParts.includes(f)).map((f) => ({ name: f.name, file: f }));
   if (shpParts.length) jobs.push({ name: 'shapefile', parts: shpParts });
   for (const job of jobs) {
     const file = job.file;
+    const warns = [];
+    const conv = new Set();
     try {
       let feats;
       if (job.parts) {
+        job.name = job.parts.filter((f) => /\.shp$/i.test(f.name)).map((f) => f.name).join(', ') || 'shapefile';
         const files = await Promise.all(job.parts.map(async (f) => ({ name: f.name, data: new Uint8Array(await f.arrayBuffer()) })));
-        feats = shapefileFeatures(Shapefile.read(files, askCrs), problems, converted);
+        feats = shapefileFeatures(Shapefile.read(files, askCrs), warns, conv);
       } else if (/\.(zip|kmz)$/i.test(file.name)) {
         // .kmz é um .zip com o .kml dentro; um .zip pode trazer shapefile ou KML
         const files = await Shapefile.unzip(new Uint8Array(await file.arrayBuffer()), /\.(shp|dbf|prj|cpg|kml)$/i);
         const kmls = files.filter((f) => /\.kml$/i.test(f.name));
         if (files.some((f) => /\.shp$/i.test(f.name))) {
-          feats = shapefileFeatures(Shapefile.read(files, askCrs), problems, converted);
+          feats = shapefileFeatures(Shapefile.read(files, askCrs), warns, conv);
         } else if (kmls.length) {
           feats = kmls.flatMap((k) => kmlFeatures(new TextDecoder().decode(k.data)));
         } else {
@@ -1257,12 +1314,16 @@ $('im-file').addEventListener('change', async (e) => {
       source.addFeatures(feats);
       loading = false;
       added += feats.length;
+      problems.push(...warns);
+      conv.forEach((c) => converted.add(c));
+      uploadLog.unshift({ name: job.name, count: feats.length, from: [...conv].join(', '), warnings: warns });
     } catch (err) {
       loading = false;
       problems.push(`${job.name}: ${err.message}`);
+      uploadLog.unshift({ name: job.name, error: err.message, warnings: [] });
     }
   }
-  e.target.value = '';
+  renderUploadLog();
   if (added) {
     commit();
     renderFeatures();
@@ -1272,7 +1333,18 @@ $('im-file').addEventListener('change', async (e) => {
   showBanner(problems.length
     ? `${added ? `${added} feição(ões) adicionadas.${conv} ` : ''}Atenção: ${problems.join(' | ')}`
     : `${added} feição(ões) adicionadas ao desenho.${conv}`, problems.length || conv ? 10000 : 4000);
+  if (added && isMobile()) setPanel(false); // no celular, fecha o painel para mostrar o que chegou
+}
+
+$('im-file').addEventListener('change', async (e) => {
+  await importFiles(e.target.files);
+  e.target.value = '';
 });
+// Arrastar e soltar os arquivos na área de upload
+const dropZone = $('up-drop');
+['dragenter', 'dragover'].forEach((t) => dropZone.addEventListener(t, (e) => { e.preventDefault(); dropZone.classList.add('over'); }));
+['dragleave', 'drop'].forEach((t) => dropZone.addEventListener(t, () => dropZone.classList.remove('over')));
+dropZone.addEventListener('drop', (e) => { e.preventDefault(); importFiles(e.dataTransfer.files); });
 
 // =====================================================================
 //  Uso sem internet
