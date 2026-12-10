@@ -1,6 +1,6 @@
 // Service worker: guarda o aplicativo e o mapa de fundo para funcionar sem internet.
 // Ao alterar algum arquivo do app, aumente a VERSAO para os aparelhos baixarem a nova versão.
-const VERSAO = 'v8';
+const VERSAO = 'v9';
 const APP = `desenhar-app-${VERSAO}`;
 const TILES = 'desenhar-tiles';
 const FONTES = 'desenhar-fontes';
