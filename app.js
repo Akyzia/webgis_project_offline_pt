@@ -1362,7 +1362,19 @@ if (!navigator.onLine) updateOnline();
 
 const canCache = 'caches' in window && 'serviceWorker' in navigator && window.isSecureContext && location.protocol !== 'file:';
 if (canCache) {
-  navigator.serviceWorker.register('sw.js').catch(() => { /* sem modo offline */ });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
+    .then((reg) => reg.update())
+    .catch(() => { /* sem modo offline */ });
+  // Chegou uma versão nova do app: recarrega uma vez para usá-la
+  if (navigator.serviceWorker.controller) {
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (reloaded) return;
+      reloaded = true;
+      flushCommit();
+      location.reload();
+    });
+  }
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 } else {
   $('offline-info').textContent = location.protocol === 'file:'

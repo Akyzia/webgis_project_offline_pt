@@ -1,6 +1,6 @@
 // Service worker: guarda o aplicativo e o mapa de fundo para funcionar sem internet.
 // Ao alterar algum arquivo do app, aumente a VERSAO para os aparelhos baixarem a nova versão.
-const VERSAO = 'v9';
+const VERSAO = 'v10';
 const APP = `desenhar-app-${VERSAO}`;
 const TILES = 'desenhar-tiles';
 const FONTES = 'desenhar-fontes';
@@ -10,7 +10,8 @@ const ARQUIVOS = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(APP).then((c) => c.addAll(ARQUIVOS)).then(() => self.skipWaiting()));
+  // cache: 'reload' busca no servidor, sem usar o cache de 10 min do GitHub Pages (senão guardaria arquivos antigos)
+  e.waitUntil(caches.open(APP).then((c) => c.addAll(ARQUIVOS.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
@@ -52,17 +53,25 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  // Arquivos do próprio app: abre na hora pelo que está guardado e atualiza em segundo plano
+  // Arquivos do próprio app: com internet, sempre a versão mais nova do servidor (e guarda a cópia);
+  // sem internet, ou se a rede demorar mais de 4 s, abre pela cópia guardada.
   if (url.origin === self.location.origin) {
     e.respondWith(caches.open(APP).then(async (cache) => {
       const key = req.mode === 'navigate' ? 'index.html' : req;
-      const hit = await cache.match(key, { ignoreSearch: true });
-      const net = fetch(req).then((r) => {
-        if (r.ok && req.mode !== 'navigate') cache.put(req, r.clone());
-        if (r.ok && req.mode === 'navigate') cache.put('index.html', r.clone());
+      const net = fetch(url.href, { cache: 'no-cache' }).then((r) => {
+        if (r.ok) cache.put(key, r.clone());
         return r;
-      }).catch(() => hit || new Response('Sem internet e sem cópia guardada.', { status: 503 }));
-      return hit || net;
+      });
+      net.catch(() => {}); // a falha é tratada abaixo
+      const hit = () => cache.match(key, { ignoreSearch: true });
+      const timeout = new Promise((ok) => setTimeout(ok, 4000)).then(hit);
+      try {
+        const first = await Promise.race([net, timeout]);
+        if (first) return first;
+        return await net; // demorou e não havia cópia: espera a rede
+      } catch {
+        return (await hit()) || new Response('Sem internet e sem cópia guardada.', { status: 503 });
+      }
     }));
   }
 });
