@@ -1,7 +1,7 @@
 {
-  "name": "Desenhar no mapa",
-  "short_name": "Desenhar",
-  "description": "Desenhe no mapa, salve no aparelho mesmo sem internet e converta coordenadas para UTM.",
+  "name": "WEBGIS",
+  "short_name": "Criado para uso em campo",
+  "description": "Este webgis permite a você realizar mapeamentos em campo de forma rápida e eficiente, mesmo em áreas remotas sem conexão com a internet.",
   "lang": "pt-BR",
   "start_url": "./index.html",
   "scope": "./",

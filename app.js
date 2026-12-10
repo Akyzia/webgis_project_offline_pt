@@ -1,6 +1,6 @@
 // ================== CONFIGURAÇÃO ==================
 const CONFIG = {
-  author: 'Bruna B. da Rocha (2026)', // aparece nos créditos do mapa
+  author: 'Bruna B. da Rocha', // aparece nos créditos do mapa
   // Vista inicial (usada na primeira vez; depois o app lembra onde você parou)
   fallbackCenter: [-49.316, -28.735],
   fallbackZoom: 14,
@@ -1497,6 +1497,14 @@ panelToggle.setAttribute('aria-expanded', 'false');
 panelToggle.addEventListener('click', () => setPanel(!panel.classList.contains('open')));
 
 const tabs = [...document.querySelectorAll('.tabs [role=tab]')];
+// Título do painel conforme a aba aberta (altere os textos aqui)
+const TAB_TITLES = {
+  'tab-btn-draw': 'Desenhar no mapa',
+  'tab-btn-upload': 'Enviar arquivos',
+  'tab-btn-saved': 'Salvar e baixar',
+  'tab-btn-utm': 'Converter coordenadas',
+  'tab-btn-map': 'Mapa de fundo',
+};
 function selectTab(tab, focus = false) {
   tabs.forEach((t) => {
     const on = t === tab;
@@ -1504,6 +1512,7 @@ function selectTab(tab, focus = false) {
     t.tabIndex = on ? 0 : -1;
     $(t.getAttribute('aria-controls')).hidden = !on;
   });
+  if (TAB_TITLES[tab.id]) $('panel-title').textContent = TAB_TITLES[tab.id];
   if (focus) tab.focus();
   if (tab.id === 'tab-btn-map') showCacheInfo();
 }
